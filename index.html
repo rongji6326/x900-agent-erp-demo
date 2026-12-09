@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="X900 出口业务智能体：查询库存、核查产品资料、预览订单草稿。公开版仅用合成数据。">
+  <meta name="theme-color" content="#101f32">
+  <title>X900 出口业务工作台</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+<a class="skip" href="#workbench">跳至工作台</a>
+<header class="topbar">
+  <div class="frame top-inner">
+    <a class="brand" href="./" aria-label="X900 工作台首页">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 6h5l4 6m5-6h-3l-3 5M5 18h3l7-9m4 9h-5l-3-4" /></svg></span>
+      <span>X900<span class="brand-muted">工作台</span></span>
+    </a>
+    <nav class="top-nav" aria-label="页面导航"><a href="#workbench">任务台</a><a href="#workflow">运行路径</a></nav>
+    <span class="mode-pill" id="mode" role="status"><i aria-hidden="true"></i>加载演示</span>
+  </div>
+</header>
+<main class="frame">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-main">
+      <p class="eyebrow"><span></span> EXPORT OPERATIONS / X900</p>
+      <h1 id="hero-title">出口业务<br><em>智能体工作台</em></h1>
+      <p class="hero-copy">查库存、核产品资料、整理订单草稿。<br class="desktop-only">选择一个示例起步，看看任务如何分派、结果从哪来。</p>
+      <a href="#workbench" class="jump">打开工作台 <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="schematic" aria-hidden="true">
+      <svg class="schematic-diagram" viewBox="0 0 510 277" fill="none">
+        <defs>
+          <pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0v25" stroke="#394e63" stroke-width=".6" /></pattern>
+          <linearGradient id="deck" x1="140" y1="132" x2="376" y2="231" gradientUnits="userSpaceOnUse"><stop stop-color="#81ead3" stop-opacity=".3"/><stop offset="1" stop-color="#81ead3" stop-opacity=".025"/></linearGradient>
+        </defs>
+        <rect width="510" height="277" fill="url(#grid)" opacity=".58" />
+        <g stroke="#527588" stroke-dasharray="3 6" opacity=".78"><path d="M49 240h394M58 73h164m54 66h168m-58 77v25M175 167V73M119 227v13m95-14v14"/></g>
+        <path d="M102 215 248 157l145 36-143 61z" fill="url(#deck)" stroke="#7bdfca" stroke-width="2" />
+        <path d="m110 220 140 38 143-60v-5m-143 61v4m-123-46 119-47m96 18-126 55m102-61-127 53m-30-72-42 59" stroke="#6ab5b1" opacity=".75" />
+        <path d="m247 163 43-89m-30 92 42-87 53 12m-61-14 35-15 43 10-29 22-41-15m40 17 11 6m-66-28 11 4" stroke="#9ce8d6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="m102 215-3 12 151 42 143-60v-11m-143 60v11m-120-29-1 10m225-24v11" stroke="#527588" stroke-width="2" />
+        <circle cx="175" cy="169" r="5" fill="#71dfc6"/><circle cx="386" cy="196" r="5" fill="#71dfc6"/>
+      </svg>
+      <span class="schematic-code">X900<span> / </span>PRODUCT OPERATIONS</span>
+      <div class="schematic-caption"><span><i></i> 三条业务路径</span><span>只读样例 · 安全预演</span></div>
+    </div>
+  </section>
+
+  <section id="workbench" class="workbench" aria-labelledby="workbench-title">
+    <header class="section-header">
+      <div><p class="section-kicker"><span>01</span> / TRY A TASK</p><h2 id="workbench-title">任务台</h2></div>
+      <p id="mode-note">公开演示仅用合成样例，不连接 ERP。请勿输入真实客户信息。</p>
+    </header>
+
+    <div class="task-grid">
+      <button class="task-card" type="button" data-sample="inventory" aria-pressed="false">
+        <span class="task-icon green" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 4v16h16M8 16v-3m4 3v-6m4 6V7m4 9V4" /></svg>
+        </span>
+        <span class="task-text"><strong>库存分析</strong><small>查看 X900 的可用库存、覆盖天数</small></span><span class="task-action" aria-hidden="true">↗</span>
+      </button>
+      <button class="task-card" type="button" data-sample="faq" aria-pressed="false">
+        <span class="task-icon blue" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM15 4v4h4M8 11h8m-8 4h6" /></svg>
+        </span>
+        <span class="task-text"><strong>产品问答</strong><small>检索产品资料并核对来源</small></span><span class="task-action" aria-hidden="true">↗</span>
+      </button>
+      <button class="task-card" type="button" data-sample="order_draft" aria-pressed="false">
+        <span class="task-icon orange" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 20h14M7 16l1-4 8-8 4 4-8 8-5 1m7-11 4 4" /></svg>
+        </span>
+        <span class="task-text"><strong>订单草稿</strong><small>从文本提取字段，只预览不下单</small></span><span class="task-action" aria-hidden="true">↗</span>
+      </button>
+    </div>
+
+    <div class="quick-links" id="quick-links" aria-label="更多任务示例"></div>
+    <div class="desk">
+      <section class="panel input-card" aria-labelledby="input-title">
+        <h3 id="input-title">输入任务</h3>
+        <form id="task-form" novalidate>
+          <label for="user-input">想核查什么？</label>
+          <textarea id="user-input" rows="6" maxlength="500" placeholder="例如：美国仓 X900 还能卖几天？" required aria-describedby="input-guide"></textarea>
+          <div class="input-meta"><small id="input-guide">点上方示例填入，再按「运行任务」。</small><small id="input-count" aria-hidden="true">0 / 500</small></div>
+          <div class="input-actions">
+            <button id="run" class="run-button" type="submit" disabled>运行任务 <span aria-hidden="true">→</span></button>
+          </div>
+        </form>
+        <div class="status-box"><span aria-hidden="true">ⓘ</span><p id="app-status" role="status" aria-live="polite">正在加载样例数据。</p></div>
+      </section>
+      <section class="panel output-card" aria-labelledby="output-title">
+        <div class="panel-header"><h3 id="output-title">执行结果</h3><button class="save-button" type="button" id="download" hidden>导出 JSON</button></div>
+        <div id="output" aria-live="polite" aria-busy="false">
+          <div class="empty">
+            <svg aria-hidden="true" viewBox="0 0 40 40"><path d="M8 10h24v21H8zM8 16h24M13 13h1m3 0h1m-4 8h12m-12 4h8" /></svg>
+            <p>还没有运行记录</p><small>运行任务后，这里会显示结论、证据和任务路径。</small>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+  <details id="erp-shelf" class="erp-shelf">
+    <summary><span>样例 ERP</span> <small id="erp-summary">商品、库存与本次草稿</small></summary>
+    <div class="erp-content" id="erp-content"><p>样例数据正在加载。</p></div>
+  </details>
+  <section id="workflow" class="workflow" aria-labelledby="workflow-title">
+    <div><p class="section-kicker"><span>02</span> / HOW IT WORKS</p><h2 id="workflow-title">从任务到证据</h2><p>不是开放聊天模型。每条路径有明确的规则、输入范围与结果。</p></div>
+    <ol>
+      <li><span>01</span><div><strong>识别任务</strong><small>识别库存、问答或草稿请求；信息不足时请补充。</small></div></li>
+      <li><span>02</span><div><strong>收集依据</strong><small>读取合成库存与产品资料，或提取并核对草稿字段。</small></div></li>
+      <li><span>03</span><div><strong>给出可核查结果</strong><small>展示计算输入、资料编号或待补字段，不提交真实订单。</small></div></li>
+    </ol>
+  </section>
+</main>
+<footer class="footer"><div class="frame"><span>X900 / 出口业务工作台</span><span>公开演示使用合成数据 · 不提供实时库存或商业报价</span></div></footer>
+</body>
+</html>

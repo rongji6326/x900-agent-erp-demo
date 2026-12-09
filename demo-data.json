@@ -1,0 +1,407 @@
+{
+  "schema_version": 1,
+  "mode": "synthetic_demo",
+  "currency": "USD",
+  "products": [
+    {
+      "sku": "X900",
+      "name": "X900 折叠跑步机",
+      "unit_price_usd": 399,
+      "warranty_months": 12,
+      "foldable": true
+    },
+    {
+      "sku": "X120",
+      "name": "X120 基础步行机",
+      "unit_price_usd": 219,
+      "warranty_months": 12,
+      "foldable": true
+    },
+    {
+      "sku": "X220",
+      "name": "X220 家用步行机",
+      "unit_price_usd": 259,
+      "warranty_months": 12,
+      "foldable": true
+    },
+    {
+      "sku": "X305",
+      "name": "X305 紧凑型跑步机",
+      "unit_price_usd": 309,
+      "warranty_months": 12,
+      "foldable": true
+    },
+    {
+      "sku": "X410",
+      "name": "X410 静音跑步机",
+      "unit_price_usd": 349,
+      "warranty_months": 12,
+      "foldable": true
+    },
+    {
+      "sku": "X525",
+      "name": "X525 家用坡度跑步机",
+      "unit_price_usd": 429,
+      "warranty_months": 12,
+      "foldable": true
+    },
+    {
+      "sku": "X620",
+      "name": "X620 加宽跑台",
+      "unit_price_usd": 489,
+      "warranty_months": 18,
+      "foldable": true
+    },
+    {
+      "sku": "X730",
+      "name": "X730 日常训练跑步机",
+      "unit_price_usd": 539,
+      "warranty_months": 18,
+      "foldable": true
+    },
+    {
+      "sku": "X850",
+      "name": "X850 宽幅训练跑步机",
+      "unit_price_usd": 619,
+      "warranty_months": 18,
+      "foldable": true
+    },
+    {
+      "sku": "X910",
+      "name": "X910 进阶训练跑步机",
+      "unit_price_usd": 689,
+      "warranty_months": 18,
+      "foldable": true
+    },
+    {
+      "sku": "X1200",
+      "name": "X1200 工作室跑步机",
+      "unit_price_usd": 859,
+      "warranty_months": 24,
+      "foldable": false
+    },
+    {
+      "sku": "X1500",
+      "name": "X1500 工作室宽幅跑步机",
+      "unit_price_usd": 1099,
+      "warranty_months": 24,
+      "foldable": false
+    }
+  ],
+  "warehouses": [
+    {
+      "id": "US-LA",
+      "name": "洛杉矶示例仓",
+      "aliases": [
+        "洛杉矶",
+        "洛杉磯",
+        "美国仓",
+        "Los Angeles",
+        "US-LA",
+        "US-LA-01"
+      ]
+    },
+    {
+      "id": "EU-HAM",
+      "name": "汉堡示例仓",
+      "aliases": [
+        "汉堡",
+        "欧洲仓",
+        "Hamburg",
+        "EU-HAM"
+      ]
+    }
+  ],
+  "inventory": [
+    {
+      "sku": "X900",
+      "warehouse_id": "US-LA",
+      "on_hand": 120,
+      "reserved": 20,
+      "frozen": 4,
+      "avg_daily_sales": 8
+    },
+    {
+      "sku": "X900",
+      "warehouse_id": "EU-HAM",
+      "on_hand": 45,
+      "reserved": 5,
+      "frozen": 0,
+      "avg_daily_sales": 4
+    },
+    {
+      "sku": "X120",
+      "warehouse_id": "US-LA",
+      "on_hand": 45,
+      "reserved": 3,
+      "frozen": 0,
+      "avg_daily_sales": 2
+    },
+    {
+      "sku": "X120",
+      "warehouse_id": "EU-HAM",
+      "on_hand": 0,
+      "reserved": 0,
+      "frozen": 0,
+      "avg_daily_sales": 6
+    },
+    {
+      "sku": "X220",
+      "warehouse_id": "US-LA",
+      "on_hand": 78,
+      "reserved": 10,
+      "frozen": 1,
+      "avg_daily_sales": 13
+    },
+    {
+      "sku": "X220",
+      "warehouse_id": "EU-HAM",
+      "on_hand": 83,
+      "reserved": 13,
+      "frozen": 2,
+      "avg_daily_sales": 4
+    },
+    {
+      "sku": "X305",
+      "warehouse_id": "US-LA",
+      "on_hand": 111,
+      "reserved": 17,
+      "frozen": 2,
+      "avg_daily_sales": 11
+    },
+    {
+      "sku": "X305",
+      "warehouse_id": "EU-HAM",
+      "on_hand": 116,
+      "reserved": 3,
+      "frozen": 3,
+      "avg_daily_sales": 2
+    },
+    {
+      "sku": "X410",
+      "warehouse_id": "US-LA",
+      "on_hand": 144,
+      "reserved": 7,
+      "frozen": 3,
+      "avg_daily_sales": 9
+    },
+    {
+      "sku": "X410",
+      "warehouse_id": "EU-HAM",
+      "on_hand": 149,
+      "reserved": 10,
+      "frozen": 4,
+      "avg_daily_sales": 13
+    },
+    {
+      "sku": "X525",
+      "warehouse_id": "US-LA",
+      "on_hand": 56,
+      "reserved": 14,
+      "frozen": 4,
+      "avg_daily_sales": 7
+    },
+    {
+      "sku": "X525",
+      "warehouse_id": "EU-HAM",
+      "on_hand": 61,
+      "reserved": 17,
+      "frozen": 0,
+      "avg_daily_sales": 11
+    },
+    {
+      "sku": "X620",
+      "warehouse_id": "US-LA",
+      "on_hand": 89,
+      "reserved": 4,
+      "frozen": 0,
+      "avg_daily_sales": 5
+    },
+    {
+      "sku": "X620",
+      "warehouse_id": "EU-HAM",
+      "on_hand": 94,
+      "reserved": 7,
+      "frozen": 1,
+      "avg_daily_sales": 9
+    },
+    {
+      "sku": "X730",
+      "warehouse_id": "US-LA",
+      "on_hand": 122,
+      "reserved": 11,
+      "frozen": 1,
+      "avg_daily_sales": 3
+    },
+    {
+      "sku": "X730",
+      "warehouse_id": "EU-HAM",
+      "on_hand": 127,
+      "reserved": 14,
+      "frozen": 2,
+      "avg_daily_sales": 7
+    },
+    {
+      "sku": "X850",
+      "warehouse_id": "US-LA",
+      "on_hand": 155,
+      "reserved": 18,
+      "frozen": 2,
+      "avg_daily_sales": 14
+    },
+    {
+      "sku": "X850",
+      "warehouse_id": "EU-HAM",
+      "on_hand": 160,
+      "reserved": 4,
+      "frozen": 3,
+      "avg_daily_sales": 5
+    },
+    {
+      "sku": "X910",
+      "warehouse_id": "US-LA",
+      "on_hand": 67,
+      "reserved": 8,
+      "frozen": 3,
+      "avg_daily_sales": 12
+    },
+    {
+      "sku": "X910",
+      "warehouse_id": "EU-HAM",
+      "on_hand": 72,
+      "reserved": 11,
+      "frozen": 4,
+      "avg_daily_sales": 0
+    },
+    {
+      "sku": "X1200",
+      "warehouse_id": "US-LA",
+      "on_hand": 100,
+      "reserved": 15,
+      "frozen": 4,
+      "avg_daily_sales": 10
+    },
+    {
+      "sku": "X1200",
+      "warehouse_id": "EU-HAM",
+      "on_hand": 105,
+      "reserved": 18,
+      "frozen": 0,
+      "avg_daily_sales": 14
+    },
+    {
+      "sku": "X1500",
+      "warehouse_id": "US-LA",
+      "on_hand": 133,
+      "reserved": 5,
+      "frozen": 0,
+      "avg_daily_sales": 8
+    },
+    {
+      "sku": "X1500",
+      "warehouse_id": "EU-HAM",
+      "on_hand": 138,
+      "reserved": 8,
+      "frozen": 1,
+      "avg_daily_sales": 12
+    }
+  ],
+  "lead_times": [
+    {
+      "warehouse_id": "US-LA",
+      "destination": "加利福尼亚",
+      "destination_aliases": [
+        "California",
+        "加州",
+        "加利福尼亚"
+      ],
+      "minimum_days": 2,
+      "maximum_days": 4,
+      "source_id": "LEAD-US-CA"
+    },
+    {
+      "warehouse_id": "US-LA",
+      "destination": "内华达",
+      "destination_aliases": [
+        "Nevada",
+        "内华达"
+      ],
+      "minimum_days": 3,
+      "maximum_days": 5,
+      "source_id": "LEAD-US-NV"
+    },
+    {
+      "warehouse_id": "EU-HAM",
+      "destination": "柏林",
+      "destination_aliases": [
+        "Berlin",
+        "柏林"
+      ],
+      "minimum_days": 2,
+      "maximum_days": 4,
+      "source_id": "LEAD-EU-BER"
+    }
+  ],
+  "faqs": [
+    {
+      "id": "FAQ-X900-WARRANTY",
+      "title": "X900 示例保修条款",
+      "keywords": [
+        "保修",
+        "质保",
+        "warranty"
+      ],
+      "answer": "示例条款：X900 整机保修 12 个月，以示例交付日为起点；不代表真实销售条款。"
+    },
+    {
+      "id": "FAQ-X900-FOLD",
+      "title": "X900 示例折叠功能",
+      "keywords": [
+        "折叠",
+        "fold",
+        "foldable",
+        "folding"
+      ],
+      "answer": "示例产品 X900 支持折叠；折叠前应断电并等跑带停止，实际操作须以设备说明为准。"
+    },
+    {
+      "id": "FAQ-X900-IN-BOX",
+      "title": "X900 示例装箱清单",
+      "keywords": [
+        "装箱",
+        "配件",
+        "包装",
+        "included",
+        "in the box"
+      ],
+      "answer": "示例装箱清单：跑步机、示例电源线、应急安全扣及说明书各一。"
+    }
+  ],
+  "examples": [
+    {
+      "route": "inventory",
+      "label": "可售库存",
+      "message": "洛杉矶仓 X900 还有多少库存，能卖几天？"
+    },
+    {
+      "route": "lead_time",
+      "label": "运输交期",
+      "message": "从洛杉矶仓发到加州，交期多久？"
+    },
+    {
+      "route": "quote",
+      "label": "报价预览",
+      "message": "请给 20 台 X900 做个报价"
+    },
+    {
+      "route": "order_draft",
+      "label": "订单草稿",
+      "message": "请生成 20 台 X900 的订单草稿"
+    },
+    {
+      "route": "faq",
+      "label": "资料问答",
+      "message": "X900 的保修多久？"
+    }
+  ]
+}
