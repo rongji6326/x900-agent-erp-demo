@@ -1,308 +1,194 @@
-import {browserDraft, fixtureReady, runBrowserTask} from "./workflow.mjs";
+import {$,el,btn,icon,pill,replaceIcons,notice,empty,table,saveBlob,nice,usd} from "./ui.mjs";
+import {fixtureReady,runBrowserTask,browserDraft} from "./workflow.mjs";
 
-const $ = (id) => document.getElementById(id);
-const modeEl = $("mode"), status = $("app-status"), input = $("user-input"), run = $("run");
-const output = $("output"), save = $("download"), erp = $("erp-content");
-const loopback = new Set(["localhost", "127.0.0.1", "[::1]"]);
-const useAPI = new URLSearchParams(location.search).get("mode") === "api" && loopback.has(location.hostname);
-const names = {inventory:"库存分析",lead_time:"运输交期",qa:"资料问答",faq:"资料问答",quote:"报价预览",order_draft:"订单草稿",unknown:"等待补充"};
-const fields = {
-  sku:"商品编号",warehouse_id:"仓库",on_hand:"在库",reserved:"预留",frozen:"冻结",available:"可用",
-  avg_daily_sales:"样例日销量",days_of_supply:"库存覆盖天数",destination:"目的地",minimum_days:"最少天数",
-  maximum_days:"最多天数",quantity:"数量",unit_price_usd:"单价（USD）",total_usd:"总额（USD）",currency:"币种",
-  draft_id:"草稿编号",id:"资料编号"
-};
-const missingLabels = {...fields, supported_faq:"资料库可回答的问题"};
-const INTL = new Intl.NumberFormat("zh-CN", {maximumFractionDigits: 2});
-const money = (v) => new Intl.NumberFormat("zh-CN", {style:"currency", currency:"USD"}).format(v);
-let fixtures = null, last = null, drafts = [], ready = false, working = false;
+const views={overview:"工作台",inventory:"库存目录",drafts:"订单草稿"};
+const routeName={inventory:"库存分析",lead_time:"运输交期",faq:"资料问答",quote:"报价预览",order_draft:"订单草稿",unknown:"暂无匹配"};
+const fieldName={sku:"商品编号",warehouse_id:"仓库编号",on_hand:"在库",reserved:"预留",frozen:"冻结",available:"可用",avg_daily_sales:"日均销量",days_of_supply:"覆盖天数",destination:"目的地",minimum_days:"最短天数",maximum_days:"最长天数",quantity:"数量",unit_price_usd:"单价（USD）",total_usd:"总额（USD）",currency:"币种",draft_id:"草稿编号",id:"资料编号",supported_faq:"资料库支持的主题"};
+let current="overview",fixture=null,drafts=[],ready=false,working=false,last=null;
+let searchTimer=0;
+const query=$("query"), submit=$("submit-task"), output=$("result"), exportButton=$("export-result");
+replaceIcons();
 
-function tag(name, label, cls) {
-  const e = document.createElement(name);
-  if (label !== undefined && label !== null) e.textContent = String(label);
-  if (cls) e.className = cls;
-  return e;
+function globalMessage(message,tone="error"){
+  const el=$("global-notice");
+  el.textContent=message;el.hidden=!message;
+  el.className="notice banner "+tone;
 }
-
-function notice(msg, isError = false) {
-  status.textContent = msg;
-  status.parentElement.classList.toggle("error", isError);
+function status(text,error=false){
+  const node=$("command-status");
+  node.textContent=text;node.className="inline-status"+(error?" error":"");
 }
-
-function setMode(label, isError = false) {
-  modeEl.replaceChildren(tag("i"), document.createTextNode(label));
-  modeEl.firstElementChild.setAttribute("aria-hidden","true");
-  modeEl.classList.toggle("unavailable", isError);
+function setMode(label,style){
+  $("mode-badge").textContent=label;$("mode-badge").className="pill "+style;
+  $("rail-status").textContent=label;
 }
-
-function count() {
-  $("input-count").textContent = input.value.length + " / 500";
-  input.removeAttribute("aria-invalid");
-  run.disabled = !ready || working;
+function go(name,{historyUpdate=true,focus=true}={}){
+  if(!Object.hasOwn(views,name))name="overview";
+  current=name;
+  for(const key of Object.keys(views))$("view-"+key).hidden=key!==name;
+  for(const b of document.querySelectorAll("[data-view]")){
+    if(b.dataset.view===name)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+  }
+  $("breadcrumb").textContent=views[name];
+  if(historyUpdate){
+    const next=new URL(location.href);next.hash=name==="overview"?"":"#"+name;
+    if(next.hash!==location.hash) history.pushState({view:name},"",next);
+  }
+  if(name==="inventory")showInventory();
+  if(name==="drafts") showDrafts();
+  if(focus){const h=$("view-"+name).querySelector("h1");h.tabIndex=-1;h.focus({preventScroll:true});window.scrollTo({top:0});}
 }
-
-async function requestJSON(url, init = {}) {
-  const res = await fetch(url, {
-    cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(8000),...init
-  });
-  if (!res.ok) throw new Error("请求失败（" + res.status + "）");
-  if (!(res.headers.get("Content-Type") ?? "").includes("json")) throw new Error("服务未返回 JSON");
-  return res.json();
+window.addEventListener("popstate",()=>go(location.hash.slice(1)||"overview",{historyUpdate:false}));
+for(const b of document.querySelectorAll("[data-view]"))b.addEventListener("click",()=>go(b.dataset.view));
+for(const b of document.querySelectorAll("[data-go]"))b.addEventListener("click",()=>go(b.dataset.go));
+function command(){go("overview",{focus:false});query.focus();}
+$("command-jump").addEventListener("click",command);
+document.addEventListener("keydown",(event)=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"){event.preventDefault();command();}});
+function inputState(){
+  $("input-meta").textContent=query.value.length+" / 500";
+  submit.disabled=!ready||working;
 }
-
-const api = (path, payload) => requestJSON(new URL("/api/" + path, location.origin),payload === undefined ? {} : {
-  method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)
+query.addEventListener("input",()=>{query.removeAttribute("aria-invalid");inputState();
+  for(const b of $("examples").querySelectorAll("button"))b.setAttribute("aria-pressed","false");
 });
-
-function choose(route, pressed) {
-  const sample = fixtures?.examples.find((ex) => ex.route === route);
-  if (!sample) return;
-  input.value = sample.message;
-  for (const b of document.querySelectorAll("[data-sample]")) b.setAttribute("aria-pressed", String(b === pressed));
-  count();
-  notice("已填入「" + sample.label + "」示例，可编辑后运行。");
-  input.focus({preventScroll:true});
+query.addEventListener("keydown",(e)=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter")$("task-form").requestSubmit();});
+function samples(){
+  const examples=fixture?.examples??[];
+  $("examples").replaceChildren(...examples.map(x=>{
+     const b=el("button",x.label,"sample");b.type="button";b.dataset.sample=x.route;b.disabled=!ready;
+     b.setAttribute("aria-pressed","false");b.title=x.message;
+     b.addEventListener("click",()=>{query.value=x.message;inputState();query.removeAttribute("aria-invalid");
+      for(const other of $("examples").querySelectorAll("button"))other.setAttribute("aria-pressed",String(other===b));
+      status("已填入示例。可直接运行或修改措辞。");
+      query.focus();
+     });return b;
+  }));
 }
-
-function renderChoices() {
-  const extra = $("quick-links");
-  for (const ex of fixtures.examples.filter((x) => ["lead_time","quote"].includes(x.route))) {
-    const b = tag("button",ex.label,"quick-task");
-    b.type = "button"; b.dataset.sample = ex.route; b.setAttribute("aria-pressed","false");
-    extra.append(b);
-  }
-  for (const button of document.querySelectorAll("[data-sample]")) {
-    button.disabled = !ready || !fixtures.examples.some((ex) => ex.route === button.dataset.sample);
-    button.addEventListener("click",()=>choose(button.dataset.sample,button));
-  }
+function overview(){
+  const counts=fixture?{products:fixture.products.length,warehouses:fixture.warehouses.length,inventory:fixture.inventory.length,drafts:drafts.length}:null;
+  const metrics=[
+    ["商品",counts?.products,"boxes","商品目录"],
+    ["仓库",counts?.warehouses,"truck","仓库数量"],
+    ["库存行",counts?.inventory,"grid","按商品 × 仓库"],
+    ["本页草稿",counts?.drafts,"doc","刷新后清空"]
+  ];
+  $("summary-grid").replaceChildren(...metrics.map(([title,value,glyph,detail])=>{
+     const box=el("div",null,"metric-card"),label=el("p",title,"metric-title");label.append(icon(glyph));
+     box.append(label,el("strong",nice(value)),el("small",detail));return box;
+  }));
+  const list=demoStock();
+  $("stock-snapshot").replaceChildren(list.length?stockTable(list.slice(0,5),"库存速览"):empty("暂无库存记录","样例数据未就绪。"));
 }
-
-function statePanel(title,text) {
-  const box = tag("div",null,"empty");
-  box.append(tag("p",title),tag("small",text));
-  output.replaceChildren(box);
+function numericAvailable(x){return Math.max(0,Number(x.on_hand)-Number(x.reserved)-Number(x.frozen));}
+function addNames(items,products,warehouses) {
+  const ps=new Map((products??[]).map(x=>[x.sku,x.name])),wh=new Map((warehouses??[]).map(x=>[x.id,x.name]));
+  return(items??[]).map(x=>({...x,product_name:x.product_name??ps.get(x.sku)??"",warehouse_name:x.warehouse_name??wh.get(x.warehouse_id)??x.warehouse_id}));
 }
-
-function pretty(v) {
-  if (v === null) return "—";
-  if (typeof v === "number") return INTL.format(v);
-  return typeof v === "string" ? v : "—";
+function demoStock(){return addNames(fixture?.inventory,fixture?.products,fixture?.warehouses);}
+function stockTable(list,label){
+ const cols=[
+   {label:"商品",render:r=>{const span=el("span",r.sku);if(r.product_name)span.append(el("small",r.product_name,"row-sub"));return span;}},
+   {key:"warehouse_name",label:"仓库"},
+   {key:"on_hand",label:"在库",num:true},{key:"reserved",label:"预留",num:true},{key:"frozen",label:"冻结",num:true},
+   {label:"可用",num:true,render:r=>pill(nice(numericAvailable(r)),numericAvailable(r)>0?"good":"warn")},
+   {key:"avg_daily_sales",label:"日均销量",num:true}];
+ return table(label,cols,list);
 }
-
-function infoList(data) {
-  const card = tag("dl",null,"definitions");
-  for (const [key,label] of Object.entries(fields)) {
-    if (Object.hasOwn(data,key)) card.append(tag("dt",label),tag("dd",pretty(data[key])));
-  }
-  return card;
+function warehouseOptions(rows){
+ const s=$("stock-warehouse"),prior=s.value;
+ s.replaceChildren(el("option","全部仓库"));s.firstElementChild.value="";
+ for(const x of rows??[]){if(typeof x.id!=="string")continue;const opt=el("option",x.name??x.id);opt.value=x.id;s.append(opt);}
+ if([...s.options].some(o=>o.value===prior))s.value=prior;
 }
-
-function displayERP() {
-  if (!fixtures) return;
-  if (erp.querySelector("select")) return;
-  $("erp-summary").textContent = fixtures.products.length + " 种商品 · " + fixtures.warehouses.length + " 个仓库 · 本次草稿";
-  erp.replaceChildren();
-  const toolbar = tag("div",null,"erp-controls");
-  const picker = tag("select");
-  picker.id = "erp-warehouse";
-  for (const w of fixtures.warehouses) {
-    const option = tag("option",w.name); option.value = w.id; picker.append(option);
-  }
-  const label = tag("label","选择样例仓库");
-  label.htmlFor = picker.id;
-  toolbar.append(label,picker);
-  const grid = tag("div",null,"erp-table-wrap");
-  const table = tag("table",null,"erp-table");
-  grid.append(table);
-  const draftList = tag("ul",null,"evidence");
-  draftList.id = "erp-draft-list";
-  erp.append(tag("p",useAPI
-    ? "合成样例的只读目录。下方只列本页收到的草稿回执，后端演示数据会随服务重启清空。"
-    : "合成样例的只读目录。浏览器保存的草稿只留在当前页内，刷新会清空。"),toolbar,grid,tag("h3","本次草稿"),draftList);
-  function warehouseTable() {
-    const idx = new Map(fixtures.products.map((p) => [p.sku,p]));
-    const head = tag("thead"), row = tag("tr");
-    for (const col of ["商品","在库","预留","冻结","可用","样例单价（USD）"]) {
-      const th = tag("th",col); th.scope = "col"; row.append(th);
-    }
-    head.append(row);
-    const body = tag("tbody");
-    for (const inv of fixtures.inventory.filter((x) => x.warehouse_id === picker.value)) {
-      const tr = tag("tr");
-      const th = tag("th",inv.sku); th.scope = "row"; tr.append(th);
-      for (const value of [inv.on_hand,inv.reserved,inv.frozen,Math.max(0,inv.on_hand-inv.reserved-inv.frozen),idx.get(inv.sku)?.unit_price_usd]) {
-        tr.append(tag("td",pretty(value)));
-      }
-      body.append(tr);
-    }
-    table.replaceChildren(head,body);
-  }
-  picker.addEventListener("change", warehouseTable);
-  warehouseTable();
-  renderDraftList();
+$("stock-search").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(showInventory,120);});
+$("stock-warehouse").addEventListener("change",showInventory);
+function showInventory(){
+ const host=$("inventory-table"),search=$("stock-search").value.trim().toLowerCase(),wh=$("stock-warehouse").value;
+ warehouseOptions(fixture?.warehouses);
+ const list=demoStock().filter(r=>(!wh||r.warehouse_id===wh)&&[r.product_name,r.sku].join(" ").toLowerCase().includes(search));
+ $("inventory-count").textContent=nice(list.length)+" 条记录";
+ host.replaceChildren(list.length?stockTable(list,"库存明细"):empty("没有符合条件的库存",search||wh?"清除筛选，再查看全部记录。":"当前没有样例库存记录。"));
 }
-
-function renderDraftList() {
-  const list = $("erp-draft-list");
-  if (!list) return;
-  list.replaceChildren(...drafts.map((d) => tag("li", d.draft_id + " · " + d.sku + " × " + d.quantity + " · " + money(d.total_usd))));
-  if (!drafts.length) list.append(tag("li","尚无草稿。"));
+function showDrafts(){
+ const host=$("draft-table");
+ $("draft-note").textContent="公开演示的草稿只保存于这个页面，刷新后清空。不会下单、付款或占用库存。";
+ $("draft-count").textContent=nice(drafts.length)+" 条";
+ if(!drafts.length){host.replaceChildren(empty("暂无草稿","用任务指令预览订单，核对后再保存草稿。","doc"));return;}
+ host.replaceChildren(table("订单草稿",[
+   {key:"draft_id",label:"草稿编号"},{key:"sku",label:"商品"},{key:"quantity",label:"数量（台）",num:true},
+   {label:"金额（USD）",num:true,render:d=>usd(d.total_usd)},
+   {label:"状态",render:()=>pill("仅草稿","warn")}
+ ],drafts));
 }
-
-async function saveDraft(data, button, result, receipt) {
-  button.disabled = true;
-  const baseText = button.textContent;
-  button.textContent = "正在保存…";
-  try {
-    const record = useAPI
-      ? await api("erp/drafts",{sku:data.sku,quantity:data.quantity})
-      : browserDraft(data,fixtures,drafts);
-    if (record.status !== "saved_demo_draft" || typeof record.draft_id !== "string" || !Number.isFinite(record.total_usd)
-      || record.sku !== data.sku || record.quantity !== data.quantity) throw new Error("草稿回执不完整");
-    if (!drafts.some((d) => d.draft_id === record.draft_id)) drafts.push(record);
-    if (last === result) last = {...last,draft_receipt:record};
-    renderDraftList();
-    receipt.textContent = (record.already_exists ? "已有相同草稿：" : "已保存演示草稿：") + record.draft_id
-      + (useAPI ? "（本地演示 ERP）" : "（当前浏览器页面）") + "。没有下单。";
-    button.textContent = record.already_exists ? "已有草稿" : "草稿已保存";
-  } catch (error) {
-    receipt.textContent = "未保存草稿：" + error.message + "。可以重试，没有下单。";
-    button.disabled = false;
-    button.textContent = baseText;
-  }
+async function start(){
+ go(location.hash.slice(1)||"overview",{historyUpdate:false,focus:false});
+ setMode("公开演示","good");
+ $("footer-mode").textContent="公开演示 · 仅合成数据，不发送任务";
+ try{
+   const res=await fetch(new URL("./demo-data.json",location.href),{redirect:"error",signal:AbortSignal.timeout(8000)});
+   if(!res.ok)throw Error("样例资料未加载。");
+   const f=await res.json();
+   if(!fixtureReady(f))throw Error("样例资料格式不兼容。");
+   fixture=f;ready=true;globalMessage("公开演示只用合成数据。输入留在浏览器，不连接外部系统。","");status("选一个示例，或直接输入任务。");
+ }catch(e){globalMessage(e.message);status("请重新加载页面。",true);}
+ inputState();samples();overview();if(current==="inventory")showInventory();
 }
-
-function renderResult(result) {
-  const {route,answer,evidence,trace,data = {}} = result;
-  if (typeof answer !== "string" || !Array.isArray(evidence) || !Array.isArray(trace) || typeof route !== "string") {
-    throw new Error("结果格式不完整");
-  }
-  const header = tag("div",null,"result-heading");
-  header.append(tag("span",names[route] ?? route,"result-chip"));
-  const missing = Array.isArray(data.missing) && data.missing.length > 0;
-  if (missing) header.append(tag("span","待补信息","result-chip warning"));
-  else if (data.status === "draft_only") header.append(tag("span","仅预览，未下单","result-chip warning"));
-  const resultBody = tag("div",null,"result-body");
-  const box = tag("section",null,"result-section");
-  box.append(tag("h4","结果"),tag("p",answer,"summary"));
-  if (data.missing?.length) {
-    box.append(tag("p","请补充：" + data.missing.map((k) => missingLabels[k] ?? k).join("、"),"result-note"));
-  }
-  const metrics = tag("div",null,"metrics");
-  const addMetric = (label,value) => {
-    const item = tag("div",null,"metric"); item.append(tag("strong",value),tag("small",label)); metrics.append(item);
-  };
-  if (route === "inventory" && Object.hasOwn(data,"available")) {
-    addMetric("可用库存（台）",pretty(data.available));
-    addMetric("日均销量（台）",pretty(data.avg_daily_sales));
-    addMetric("覆盖天数",pretty(data.days_of_supply));
-  }
-  if (route === "lead_time" && Object.hasOwn(data,"minimum_days")) {
-    addMetric("样例交期（工作日）",pretty(data.minimum_days)+"–"+pretty(data.maximum_days));
-  }
-  if (["quote","order_draft"].includes(route) && Number.isFinite(data.total_usd)) {
-    addMetric("数量（台）",pretty(data.quantity));
-    addMetric("样例总额（USD）",pretty(data.total_usd));
-  }
-  if (metrics.childElementCount) box.append(metrics);
-  const computed = infoList(data);
-  if (computed.childElementCount) {
-    const detail = tag("details",null,"result-detail"); detail.append(tag("summary","核对数据"),computed); box.append(detail);
-  }
-  if (route === "order_draft" && data.status === "draft_only") {
-    const saveButton = tag("button", useAPI ? "保存到本地演示 ERP" : "保存浏览器草稿","save-button draft-action");
-    saveButton.type = "button";
-    const receipt = tag("p","仅保存合成示例中提取的商品和数量；不会发送订单。","result-note receipt");
-    receipt.setAttribute("role","status");
-    saveButton.addEventListener("click", () => saveDraft(data,saveButton,result,receipt));
-    box.append(saveButton,receipt);
-  }
-  resultBody.append(box);
-  if (evidence.length) {
-    const panel = tag("section",null,"result-section");
-    const list = tag("ul",null,"evidence");
-    for (const item of evidence) {
-      const li = tag("li");
-      li.append(tag("strong",item.title),document.createTextNode(" · "+String(item.id)+" "),tag("div",item.detail,"result-note"));
-      list.append(li);
-    }
-    panel.append(tag("h4","证据与口径"),list); resultBody.append(panel);
-  }
-  if (trace.length) {
-    const detail = tag("details",null,"result-detail");
-    const list = tag("ol",null,"evidence");
-    for (const step of trace) list.append(tag("li",(step.status === "ok" ? "完成 · " : "跳过 · ")+step.step+"： "+step.detail));
-    detail.append(tag("summary","查看执行轨迹"),list); resultBody.append(detail);
-  }
-  output.replaceChildren(header,resultBody);
-  last = result;
-  save.hidden = false;
+function resultMetrics(data,route){
+ const grid=el("div",null,"value-grid");
+ const add=(title,value)=>{const tile=el("div");tile.append(el("strong",value),el("small",title));grid.append(tile);};
+ if(route==="inventory"&&Number.isFinite(data.available)){add("可用库存（台）",nice(data.available)); add("日均销量（台）",nice(data.avg_daily_sales)); add("覆盖天数",nice(data.days_of_supply));}
+ if(route==="lead_time"&&Number.isFinite(data.minimum_days)&&Number.isFinite(data.maximum_days))add("参考交期（工作日）",nice(data.minimum_days)+"–"+nice(data.maximum_days));
+ if(["quote","order_draft"].includes(route)&&Number.isFinite(data.total_usd)){add("数量（台）",nice(data.quantity));add("金额（USD）",usd(data.total_usd));}
+ return grid;
 }
-
-$("task-form").addEventListener("submit",async (event)=>{
-  event.preventDefault();
-  if (!ready || working) return;
-  const text = input.value.trim();
-  if (!text || text.length > 500) {
-    input.setAttribute("aria-invalid","true");
-    notice("请输入 1–500 字，再运行任务。",true);
-    input.focus();
-    return;
-  }
-  working = true;
-  count();
-  output.setAttribute("aria-busy","true");
-  save.hidden = true;
-  notice(useAPI ? "正在调用本地演示后端。" : "正在根据合成样例运行。");
-  statePanel("正在处理","稍等片刻。");
-  try {
-    const result = useAPI ? await api("chat",{message:text}) : runBrowserTask(text,fixtures);
-    renderResult(result);
-    notice(useAPI ? "本地后端已返回结果。" : "浏览器演示任务完成。输入未发送到服务器。");
-  } catch(error) {
-    last = null;
-    statePanel("这次没有得到结果",useAPI ? "请检查本地服务，或重新运行一次。" : "无法处理当前任务，请重试。");
-    notice(error.message,true);
-  } finally {
-    working = false;
-    count();
-    output.setAttribute("aria-busy","false");
-  }
+function detail(label,body){
+ const n=el("details",null,"result-detail");n.append(el("summary",label),body);return n;
+}
+function replay(res){
+ if(typeof res?.route!=="string"||typeof res.answer!=="string"||!Array.isArray(res.evidence)||!Array.isArray(res.trace))throw Error("没有收到可核对的结果。");
+ const data=res.data??{},top=el("div",null,"result-top");
+ top.append(pill(routeName[res.route]??"任务结果","good"));
+ if(data.missing?.length)top.append(pill("待补信息","warn"));
+ if(data.status==="draft_only")top.append(pill("预览，未保存","warn"));
+ output.replaceChildren(top,el("p",res.answer,"answer"));
+ if(Array.isArray(data.missing)&&data.missing.length)output.append(el("p","请补充："+data.missing.map(k=>fieldName[k]??k).join("、"),"muted"));
+ const grid=resultMetrics(data,res.route);if(grid.childElementCount)output.append(grid);
+ if(data.status==="draft_only"){
+   const feedback=el("p","只保存草稿，不会下单。","inline-status");feedback.setAttribute("aria-live","polite");
+   const actions=el("div",null,"result-actions");
+   const save=btn("保存本页草稿",()=>{
+     save.disabled=true;feedback.textContent="正在保存…";
+     try{
+       const receipt=browserDraft(data,fixture,drafts);
+       if(receipt.status!=="saved_demo_draft"||typeof receipt.draft_id!=="string"||receipt.sku!==data.sku||receipt.quantity!==data.quantity)throw Error("收到的草稿回执不完整。");
+       if(!drafts.some(x=>x.draft_id===receipt.draft_id))drafts.push(receipt);
+       if(last===res)last={...res,draft_receipt:receipt};
+       overview();showDrafts();
+       feedback.textContent=(receipt.already_exists?"已有相同草稿：":"草稿已保存：")+receipt.draft_id+"。没有下单。";
+       save.textContent=receipt.already_exists?"已有草稿":"已保存";
+     }catch(e){feedback.textContent=e.message;save.disabled=false;}
+   },"ghost small","doc");save.id="save-draft";actions.append(save,feedback);output.append(actions);
+ }
+ if(res.evidence.length){const list=el("ul");for(const e of res.evidence){const item=el("li");item.append(el("strong",e.title),document.createTextNode(" · "+String(e.id??"")),el("p",e.detail));list.append(item);}const first=detail("数据依据 ("+res.evidence.length+")",list);first.open=true;output.append(first);}
+ const defs=el("dl",null,"result-details");
+ for(const[k,v]of Object.entries(data)){if(Object.hasOwn(fieldName,k))defs.append(el("dt",fieldName[k]),el("dd",nice(v)));}
+ if(defs.childElementCount)output.append(detail("查看字段",defs));
+ if(res.trace.length){const steps=el("ol");for(const t of res.trace)steps.append(el("li",(t.status==="ok"?"完成 · ":"跳过 · ")+String(t.step??"")+"： "+String(t.detail??"")));output.append(detail("执行路径",steps));}
+ last=res;exportButton.hidden=false;
+}
+$("task-form").addEventListener("submit",(event)=>{
+ event.preventDefault();
+ if(!ready||working)return;
+ const text=query.value.trim();
+ if(!text||text.length>500){query.setAttribute("aria-invalid","true");status("请输入 1–500 字。",true);query.focus();return;}
+ working=true;inputState();last=null;exportButton.hidden=true;output.setAttribute("aria-busy","true");
+ output.replaceChildren(empty("正在处理","待返回结果后显示。","terminal"));status("正在运行指令…");
+ try{
+   const result=runBrowserTask(text,fixture);
+   replay(result);status("演示完成；输入没有发送到服务器。");
+ }catch(e){output.replaceChildren(empty("没有得到结果",e.message,"terminal"));status(e.message,true);}
+ finally{working=false;inputState();output.setAttribute("aria-busy","false");}
 });
-
-input.addEventListener("input",()=>{
-  count();
-  for (const b of document.querySelectorAll("[data-sample]")) b.setAttribute("aria-pressed","false");
-});
-save.addEventListener("click",()=>{
-  if (!last) return;
-  const file = new Blob([JSON.stringify({mode:useAPI ? "local_api" : "browser_demo",...last},null,2)+"\n"],{type:"application/json"});
-  const url = URL.createObjectURL(file);
-  const a = tag("a");
-  a.href = url; a.download = "x900-demo-result.json"; document.body.append(a);
-  a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
-});
-
-async function startup() {
-  try {
-    if (useAPI) {
-      const health = await api("health");
-      if (health.status !== "ok" || health.mode !== "synthetic_demo" || health.schema_version !== 1) throw new Error("API 不是兼容的只读演示环境");
-    }
-    fixtures = await requestJSON(new URL("./demo-data.json", location.href));
-    if (!fixtureReady(fixtures)) throw new Error("样例数据格式不兼容");
-    ready = true; count();
-    renderChoices(); displayERP();
-    setMode(useAPI ? "本地演示后端" : "浏览器演示");
-    $("mode-note").textContent = useAPI
-      ? "本地后端使用合成样例，不连接生产 ERP。请勿输入真实客户信息。"
-      : "公开演示仅用合成样例。任务在浏览器内处理，不连接 ERP。";
-    notice(useAPI ? "本地演示后端已连接。可选择示例或输入任务。" : "无需注册或密钥。选一个示例试试。");
-  } catch(error) {
-    setMode("演示未就绪",true);
-    notice((useAPI ? "本地演示后端未就绪：" : "合成样例加载失败：") + error.message + "。请检查启动方式并刷新。",true);
-    statePanel("暂不可运行","如果是本地文件，请按 README 启动 HTTP 服务后再打开。");
-  }
-}
-startup();
+exportButton.addEventListener("click",()=>{if(last)saveBlob(new Blob([JSON.stringify({mode:"browser_demo",...last},null,2)+"\n"],{type:"application/json"}),"x900-result.json");});
+start();
 
